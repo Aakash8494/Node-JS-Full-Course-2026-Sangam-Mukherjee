@@ -1,0 +1,146 @@
+%%{init: {
+  "themeCSS": "path.flowchart-link, .edgePath path { cursor: pointer; pointer-events: stroke !important; stroke-width: 6px !important; stroke-opacity: 0.35; transition: stroke 0.15s, stroke-width 0.15s, stroke-opacity 0.15s; } path.flowchart-link:hover, .edgePath path:hover { stroke: #00ffcc !important; stroke-width: 10px !important; stroke-opacity: 1 !important; filter: drop-shadow(0 0 8px #00ffcc); }"
+}}%%
+graph TD
+
+    %% --------------------------------------------------------
+    %% FILE NODES WITH EXPORTED FUNCTIONS & VARIABLES
+    %% --------------------------------------------------------
+
+    %% Configuration & Errors
+    env["**env.ts**<br/>*Exports:* env"]
+    appError["**AppError.ts**<br/>*Exports:* AppError"]
+
+    %% Lib (Database, Cache, Third-Party)
+    db["**db.ts**<br/>*Exports:* pool"]
+    redis["**redis.ts**<br/>*Exports:* redis, bullmqConnection"]
+    logger["**logger.ts**<br/>*Exports:* logger"]
+    jwt["**jwt.ts**<br/>*Exports:* signAccessToken, verifyAccessToken"]
+    google["**google.ts**<br/>*Exports:* getGoogleAuthUrl, getGoogleUserFromAuthCode"]
+    cloudinary["**cloudinary.ts**<br/>*Exports:* uploadBannerImageToCloudinary, deleteBannerImageFromCloudinary"]
+    bannerCache["**bannerCache.ts**<br/>*Exports:* getBannersFromCache, setBannerCache, clearBannersCache"]
+
+    %% Middlewares
+    adminMid["**admin.middleware.ts**<br/>*Exports:* requireAdmin"]
+    authMid["**auth.middleware.ts**<br/>*Exports:* authenticate"]
+    bannerMid["**banner.middleware.ts**<br/>*Exports:* uploadBannerImg, uploadSingleBannerImage"]
+    errorMid["**errorHandler.ts**<br/>*Exports:* errorHandler"]
+    notFoundMid["**notFound.ts**<br/>*Exports:* notFound"]
+
+    %% Queues & Workers
+    cloudinaryQueue["**deleteCloudinaryImage.queue.ts**<br/>*Exports:* deleteCloudinaryImageQueue, addDeleteCloudinaryImageJob"]
+    cloudinaryWorker["**deleteCloudinaryImage.worker.ts**<br/>*Exports:* deleteCloudinaryImageWorker"]
+
+    %% Repositories (Database interactions)
+    adminBannerRepo["**admin.banner.repository.ts**<br/>*Exports:* createAdminBanner, findAllAdminBannersFromDB, deleteAdminBannerById"]
+    adminTaskRepo["**admin.task.repository.ts**<br/>*Exports:* findAllTasks, updateTaskStatus"]
+    userRepo["**user.repository.ts**<br/>*Exports:* findUserByEmail, createUser, findUserByEmailWithPassword, findUserByGoogleId, linkGoogleIdToUser, createGoogleUser"]
+    userTaskRepo["**user.task.repository.ts**<br/>*Exports:* createTask, fetchTaskByUserId, findTaskByIdAndUserId, updateTaskTitle, deleteTask"]
+
+    %% Services (Business logic)
+    adminBannerSvc["**admin.banner.services.ts**<br/>*Exports:* createAdminBannerService, fetchAdminBanners, deleteAdminBannerService"]
+    adminTaskSvc["**admin.task.service.ts**<br/>*Exports:* getAdminTasks, updateAdminTaskStatus"]
+    authSvc["**auth.service.ts**<br/>*Exports:* registerUser, loginUser, startGoogleLogin, loginWithGoogle"]
+    userTaskSvc["**user.task.service.ts**<br/>*Exports:* createUserTask, getUserTasks, getUserTaskById, updateUserTask, deleteUserTask"]
+
+    %% Routes
+    adminBannerRoutes["**admin.banner.routes.ts**<br/>*Exports:* adminBannerRouter"]
+    adminTaskRoutes["**admin.task.routes.ts**<br/>*Exports:* adminTaskRouter"]
+    authRoutes["**auth.routes.ts**<br/>*Exports:* authRouter"]
+    healthRoutes["**health.routes.ts**<br/>*Exports:* healthRouter"]
+    userTaskRoutes["**user.task.routes.ts**<br/>*Exports:* userTaskRouter"]
+    indexRoutes["**index.ts**<br/>*Exports:* apiRouter"]
+
+    %% Entry Points
+    app["**app.ts**<br/>*Exports:* createApp"]
+    server["**server.ts**<br/>*No Exports*"]
+    migrate["**migrate.ts**<br/>*No Exports*"]
+
+    %% --------------------------------------------------------
+    %% USAGE / IMPORT RELATIONSHIPS (A imports B)
+    %% --------------------------------------------------------
+
+    %% Core Config/DB connections
+    db -->|imports| env
+    redis -->|imports| env
+    logger -->|imports| env
+    jwt -->|imports| env
+    google -->|imports| env
+    server -->|imports| env
+
+    %% Error Handling
+    cloudinary -->|imports| appError
+    jwt -->|imports| appError
+    google -->|imports| appError
+    adminMid -->|imports| appError
+    authMid -->|imports| appError
+    bannerMid -->|imports| appError
+    errorMid -->|imports| appError
+    adminBannerSvc -->|imports| appError
+    adminTaskSvc -->|imports| appError
+    authSvc -->|imports| appError
+    userTaskSvc -->|imports| appError
+
+    %% Lib Dependencies
+    bannerCache -->|imports| redis
+    authMid -->|imports| jwt
+    errorMid -->|imports| logger
+    server -->|imports| logger
+    migrate -->|imports| logger
+    cloudinaryWorker -->|imports| logger
+
+    %% Queues & Workers
+    cloudinaryQueue -->|imports| redis
+    cloudinaryWorker -->|imports| redis
+    cloudinaryWorker -->|imports| cloudinary
+
+    %% Repositories -> Database
+    adminBannerRepo -->|imports| db
+    adminTaskRepo -->|imports| db
+    userRepo -->|imports| db
+    userTaskRepo -->|imports| db
+    migrate -->|imports| db
+
+    %% Services -> Repositories & Libs
+    adminBannerSvc -->|imports| adminBannerRepo
+    adminBannerSvc -->|imports| cloudinary
+    adminBannerSvc -->|imports| bannerCache
+    adminBannerSvc -->|imports| cloudinaryQueue
+
+    adminTaskSvc -->|imports| adminTaskRepo
+    
+    authSvc -->|imports| userRepo
+    authSvc -->|imports| google
+    authSvc -->|imports| jwt
+
+    userTaskSvc -->|imports| userTaskRepo
+
+    %% Routes -> Services & Middlewares
+    adminBannerRoutes -->|imports| adminBannerSvc
+    adminBannerRoutes -->|imports| adminMid
+    adminBannerRoutes -->|imports| authMid
+    adminBannerRoutes -->|imports| bannerMid
+
+    adminTaskRoutes -->|imports| adminTaskSvc
+    adminTaskRoutes -->|imports| adminMid
+    adminTaskRoutes -->|imports| authMid
+
+    authRoutes -->|imports| authSvc
+    authRoutes -->|imports| authMid
+
+    userTaskRoutes -->|imports| userTaskSvc
+    userTaskRoutes -->|imports| authMid
+
+    %% Route Aggregation
+    indexRoutes -->|imports| adminBannerRoutes
+    indexRoutes -->|imports| adminTaskRoutes
+    indexRoutes -->|imports| authRoutes
+    indexRoutes -->|imports| healthRoutes
+    indexRoutes -->|imports| userTaskRoutes
+
+    %% App & Server Entry points
+    app -->|imports| indexRoutes
+    app -->|imports| errorMid
+    app -->|imports| notFoundMid
+
+    server -->|imports| app
